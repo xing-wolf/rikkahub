@@ -34,7 +34,7 @@ jobs:
       - name: Install web-ui dependencies
         working-directory: web-ui
         run: pnpm install --frozen-lockfile
-              - name: Prepare build files
+      - name: Prepare build files
         run: |
           cat > app/google-services.json <<'JSON'
           {
