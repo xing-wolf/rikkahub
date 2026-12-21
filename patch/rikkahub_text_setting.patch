@@ -1,0 +1,300 @@
+diff --git a/app/src/main/java/me/rerere/rikkahub/data/datastore/Settings.kt b/app/src/main/java/me/rerere/rikkahub/data/datastore/Settings.kt
+index 5210234..b976a15 100644
+--- a/app/src/main/java/me/rerere/rikkahub/data/datastore/Settings.kt
++++ b/app/src/main/java/me/rerere/rikkahub/data/datastore/Settings.kt
+@@ -177,6 +177,8 @@ data class DisplaySetting(
+     val showMessageJumper: Boolean = true,
+     val messageJumperOnLeft: Boolean = false,
+     val fontSizeRatio: Float = 1.0f,
++    // 行高倍率：相对 Material 默认行高（1.5 倍字号），1.17 ≈ DeepSeek 网页的 1.75 倍字号
++    val lineHeightRatio: Float = 1.0f,
+     val enableMessageGenerationHapticEffect: Boolean = false,
+     val skipCropImage: Boolean = true,
+     val enableNotificationOnMessageGeneration: Boolean = false,
+diff --git a/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt b/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt
+index 0cd4630..058717b 100644
+--- a/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt
++++ b/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt
+@@ -150,7 +150,7 @@ fun ChatMessage(
+     val chatFontFamily = LocalChatFontFamily.current ?: rememberChatFontFamily(settings)
+     val textStyle = LocalTextStyle.current.copy(
+         fontSize = LocalTextStyle.current.fontSize * settings.fontSizeRatio,
+-        lineHeight = LocalTextStyle.current.lineHeight * settings.fontSizeRatio,
++        lineHeight = LocalTextStyle.current.lineHeight * settings.fontSizeRatio * settings.lineHeightRatio,
+         fontFamily = chatFontFamily
+     )
+     var showActionsSheet by remember { mutableStateOf(false) }
+diff --git a/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageReasoning.kt b/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageReasoning.kt
+index b9debd2..f001bc5 100644
+--- a/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageReasoning.kt
++++ b/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageReasoning.kt
+@@ -138,11 +138,13 @@ private fun ReasoningContent(
+     loading: Boolean,
+ ) {
+     val isPreview = expandState == ReasoningCardState.Preview
+-    val fontSizeRatio = LocalSettings.current.displaySetting.fontSizeRatio
++    val displaySetting = LocalSettings.current.displaySetting
++    val fontSizeRatio = displaySetting.fontSizeRatio
++    val lineHeightRatio = displaySetting.lineHeightRatio
+     val bodySmall = MaterialTheme.typography.bodySmall
+     val reasoningTextStyle = bodySmall.copy(
+         fontSize = bodySmall.fontSize * fontSizeRatio,
+-        lineHeight = bodySmall.lineHeight * fontSizeRatio,
++        lineHeight = bodySmall.lineHeight * fontSizeRatio * lineHeightRatio,
+         fontFamily = LocalTextStyle.current.fontFamily,
+     )
+     Column(
+diff --git a/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationExport.kt b/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationExport.kt
+index 2174a44..ee8eab3 100644
+--- a/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationExport.kt
++++ b/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationExport.kt
+@@ -652,10 +652,11 @@ private fun ExportedChatMessage(
+     // 跟聊天页一样用聊天字体和字号缩放
+     val chatFontFamily = LocalChatFontFamily.current ?: rememberChatFontFamily(settings.displaySetting)
+     val fontSizeRatio = settings.displaySetting.fontSizeRatio
++    val lineHeightRatio = settings.displaySetting.lineHeightRatio
+     val bodyMedium = MaterialTheme.typography.bodyMedium
+     val textStyle = bodyMedium.copy(
+         fontSize = bodyMedium.fontSize * fontSizeRatio,
+-        lineHeight = bodyMedium.lineHeight * fontSizeRatio,
++        lineHeight = bodyMedium.lineHeight * fontSizeRatio * lineHeightRatio,
+         fontFamily = chatFontFamily,
+     )
+     val messageContent: @Composable () -> Unit = {
+@@ -681,6 +682,7 @@ private fun ExportedChatMessage(
+                                             expanded = options.expandReasoning,
+                                             fontFamily = chatFontFamily,
+                                             fontSizeRatio = fontSizeRatio,
++                                            lineHeightRatio = lineHeightRatio,
+                                         )
+                                     }
+ 
+@@ -796,11 +798,12 @@ private fun ChainOfThoughtScope.ExportedReasoningStep(
+     expanded: Boolean,
+     fontFamily: FontFamily,
+     fontSizeRatio: Float,
++    lineHeightRatio: Float = 1.0f,
+ ) {
+     val bodySmall = MaterialTheme.typography.bodySmall
+     val reasoningTextStyle = bodySmall.copy(
+         fontSize = bodySmall.fontSize * fontSizeRatio,
+-        lineHeight = bodySmall.lineHeight * fontSizeRatio,
++        lineHeight = bodySmall.lineHeight * fontSizeRatio * lineHeightRatio,
+         fontFamily = fontFamily,
+     )
+     val duration = reasoning.finishedAt?.let { endTime ->
+diff --git a/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesUIPage.kt b/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesUIPage.kt
+index 3bf756b..2fba5f8 100644
+--- a/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesUIPage.kt
++++ b/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesUIPage.kt
+@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.lazy.LazyColumn
+ import androidx.compose.foundation.text.TextAutoSize
++import androidx.compose.material3.FilledTonalButton
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.IconButton
+ import androidx.compose.material3.LargeFlexibleTopAppBar
+@@ -345,6 +346,58 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
+                             steps = 11,
+                             modifier = Modifier.fillMaxWidth(),
+                         )
++                        Row(
++                            modifier = Modifier.fillMaxWidth(),
++                            horizontalArrangement = Arrangement.spacedBy(8.dp)
++                        ) {
++                            FilledTonalButton(
++                                onClick = {
++                                    updateDisplaySetting(displaySetting.copy(fontSizeRatio = 1.0f))
++                                },
++                                modifier = Modifier.weight(1f)
++                            ) { Text(stringResource(R.string.setting_display_page_font_size_preset_default)) }
++                            FilledTonalButton(
++                                onClick = {
++                                    updateDisplaySetting(
++                                        displaySetting.copy(
++                                            fontSizeRatio = 1.0f,
++                                            lineHeightRatio = 1.17f,
++                                        )
++                                    )
++                                },
++                                modifier = Modifier.weight(1f)
++                            ) { Text(stringResource(R.string.setting_display_page_font_size_preset_deepseek)) }
++                        }
++                        // 预览放在凹下去的底色里，和设置项本身区分开
++                        Surface(
++                            modifier = Modifier.fillMaxWidth(),
++                            shape = MaterialTheme.shapes.large,
++                            color = MaterialTheme.colorScheme.surfaceContainer,
++                        ) {
++                            MarkdownBlock(
++                                content = stringResource(R.string.setting_display_page_font_size_preview),
++                                modifier = Modifier.padding(12.dp),
++                                style = LocalTextStyle.current.copy(
++                                    fontSize = LocalTextStyle.current.fontSize * displaySetting.fontSizeRatio,
++                                    lineHeight = LocalTextStyle.current.lineHeight * displaySetting.fontSizeRatio * displaySetting.lineHeightRatio,
++                                    fontFamily = chatFontFamily
++                                )
++                            )
++                        }
++                    }
++                    formItem(
++                        headlineContent = { Text(stringResource(R.string.setting_display_page_line_height_title)) },
++                        trailingContent = { CardGroupValue("${(displaySetting.lineHeightRatio * 100).toInt()}%") },
++                    ) {
++                        Slider(
++                            value = displaySetting.lineHeightRatio,
++                            onValueChange = {
++                                updateDisplaySetting(displaySetting.copy(lineHeightRatio = it))
++                            },
++                            valueRange = 0.8f..1.6f,
++                            steps = 7,
++                            modifier = Modifier.fillMaxWidth(),
++                        )
+                         // 预览放在凹下去的底色里，和设置项本身区分开
+                         Surface(
+                             modifier = Modifier.fillMaxWidth(),
+@@ -356,7 +409,7 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
+                                 modifier = Modifier.padding(12.dp),
+                                 style = LocalTextStyle.current.copy(
+                                     fontSize = LocalTextStyle.current.fontSize * displaySetting.fontSizeRatio,
+-                                    lineHeight = LocalTextStyle.current.lineHeight * displaySetting.fontSizeRatio,
++                                    lineHeight = LocalTextStyle.current.lineHeight * displaySetting.fontSizeRatio * displaySetting.lineHeightRatio,
+                                     fontFamily = chatFontFamily
+                                 )
+                             )
+diff --git a/app/src/main/res/values-ar/strings.xml b/app/src/main/res/values-ar/strings.xml
+index a304922..e44ac77 100644
+--- a/app/src/main/res/values-ar/strings.xml
++++ b/app/src/main/res/values-ar/strings.xml
+@@ -780,7 +780,10 @@
+   <string name="setting_display_page_enable_message_generation_haptic_effect_desc">تفعيل التغذية الراجعة اللمسية أثناء إنشاء الرسائل</string>
+   <string name="setting_display_page_enable_message_generation_haptic_effect_title">تأثير اهتزازي عند إنشاء الرسائل</string>
+   <string name="setting_display_page_font_size_preview">في الرابعة صباحًا، رأيت أزهار البغونيا لا تزال مستيقظة. كثيرًا ما أكون هكذا — مستلقيًا وحدي مستيقظًا في الليل الهادئ، أفكر: لو أن أحدًا يفكر بي في هذه اللحظة، لكان ذلك رائعًا.</string>
++  <string name="setting_display_page_font_size_preset_default">Default</string>
++  <string name="setting_display_page_font_size_preset_deepseek">DeepSeek style</string>
+   <string name="setting_display_page_font_size_title">حجم خط الدردشة</string>
++  <string name="setting_display_page_line_height_title">Chat Line Height</string>
+   <string name="setting_display_page_live_update_notification">إشعار التحديث المباشر</string>
+   <string name="setting_display_page_live_update_notification_desc">إظهار تحديثات الإشعارات في الوقت الفعلي أثناء إنشاء الرسائل (Android 15+)</string>
+   <string name="setting_display_page_message_jumper_position_desc">نقل أداة الانتقال بين الرسائل إلى الجانب الأيسر</string>
+diff --git a/app/src/main/res/values-de/strings.xml b/app/src/main/res/values-de/strings.xml
+index f072e1e..1362927 100644
+--- a/app/src/main/res/values-de/strings.xml
++++ b/app/src/main/res/values-de/strings.xml
+@@ -709,7 +709,10 @@
+   <string name="setting_display_page_enable_message_generation_haptic_effect_desc">Haptisches Feedback aktivieren, während Nachrichten generiert werden</string>
+   <string name="setting_display_page_enable_message_generation_haptic_effect_title">Haptisches Feedback bei der Nachrichtengenerierung</string>
+   <string name="setting_display_page_font_size_preview">Um vier Uhr morgens sah ich, dass die Begonienblüten noch wach waren. Oft geht es mir so – allein in der stillen Nacht liege ich wach und denke: Wenn jetzt jemand an mich denkt, wäre das wunderbar.</string>
++  <string name="setting_display_page_font_size_preset_default">Default</string>
++  <string name="setting_display_page_font_size_preset_deepseek">DeepSeek style</string>
+   <string name="setting_display_page_font_size_title">Chat-Schriftgröße</string>
++  <string name="setting_display_page_line_height_title">Chat Line Height</string>
+   <string name="setting_display_page_live_update_notification">Live-Update-Benachrichtigung</string>
+   <string name="setting_display_page_live_update_notification_desc">Echtzeit-Aktualisierungen der Benachrichtigung während der Nachrichtengenerierung anzeigen (Android 15+)</string>
+   <string name="setting_display_page_message_jumper_position_desc">Nachrichten-Sprungleiste auf die linke Seite verschieben</string>
+diff --git a/app/src/main/res/values-ja/strings.xml b/app/src/main/res/values-ja/strings.xml
+index 4bba998..df009c0 100644
+--- a/app/src/main/res/values-ja/strings.xml
++++ b/app/src/main/res/values-ja/strings.xml
+@@ -633,7 +633,10 @@
+   <string name="setting_display_page_enable_message_generation_haptic_effect_desc">メッセージ生成時に触覚フィードバックを有効にする</string>
+   <string name="setting_display_page_enable_message_generation_haptic_effect_title">メッセージ生成時の触覚効果</string>
+   <string name="setting_display_page_font_size_preview">午前4時、海棠の花がまだ眠っていないのを見た。私はよくこうして、誰もいない夜にひとり目を覚まし、思う——もし今この瞬間、誰かが私のことを思っていてくれたなら、それだけでいい。</string>
++  <string name="setting_display_page_font_size_preset_default">Default</string>
++  <string name="setting_display_page_font_size_preset_deepseek">DeepSeek style</string>
+   <string name="setting_display_page_font_size_title">チャットフォントサイズ</string>
++  <string name="setting_display_page_line_height_title">Chat Line Height</string>
+   <string name="setting_display_page_live_update_notification">ライブアップデート通知</string>
+   <string name="setting_display_page_live_update_notification_desc">メッセージ生成中のリアルタイム通知アップデートを表示（Android 15以降）</string>
+   <string name="setting_display_page_message_jumper_position_desc">メッセージジャンパーを左側に移動</string>
+diff --git a/app/src/main/res/values-ko-rKR/strings.xml b/app/src/main/res/values-ko-rKR/strings.xml
+index 9cf61b6..261df2d 100644
+--- a/app/src/main/res/values-ko-rKR/strings.xml
++++ b/app/src/main/res/values-ko-rKR/strings.xml
+@@ -633,7 +633,10 @@
+   <string name="setting_display_page_enable_message_generation_haptic_effect_desc">메시지 생성 시 진동 피드백 활성화</string>
+   <string name="setting_display_page_enable_message_generation_haptic_effect_title">메시지 생성 진동 효과 활성화</string>
+   <string name="setting_display_page_font_size_preview">새벽 네 시, 해당화가 잠들지 않은 것을 보았다. 나는 자주 이렇게, 아무도 없는 밤에 홀로 깨어, 생각한다 — 지금 이 순간 누군가도 나를 생각하고 있다면, 그것으로 충분하다.</string>
++  <string name="setting_display_page_font_size_preset_default">Default</string>
++  <string name="setting_display_page_font_size_preset_deepseek">DeepSeek style</string>
+   <string name="setting_display_page_font_size_title">채팅 글꼴 크기</string>
++  <string name="setting_display_page_line_height_title">Chat Line Height</string>
+   <string name="setting_display_page_live_update_notification">실시간 업데이트 알림</string>
+   <string name="setting_display_page_live_update_notification_desc">메시지 생성 중 실시간 알림 업데이트 표시 (Android 15+)</string>
+   <string name="setting_display_page_message_jumper_position_desc">메시지 점퍼를 왼쪽으로 이동</string>
+diff --git a/app/src/main/res/values-ru/strings.xml b/app/src/main/res/values-ru/strings.xml
+index 60f035c..696f227 100644
+--- a/app/src/main/res/values-ru/strings.xml
++++ b/app/src/main/res/values-ru/strings.xml
+@@ -633,7 +633,10 @@
+   <string name="setting_display_page_enable_message_generation_haptic_effect_desc">Включить виброотклик при генерации сообщений</string>
+   <string name="setting_display_page_enable_message_generation_haptic_effect_title">Тактильный эффект при генерации сообщения</string>
+   <string name="setting_display_page_font_size_preview">Это **пример** текста чата</string>
++  <string name="setting_display_page_font_size_preset_default">Default</string>
++  <string name="setting_display_page_font_size_preset_deepseek">DeepSeek style</string>
+   <string name="setting_display_page_font_size_title">Размер шрифта чата</string>
++  <string name="setting_display_page_line_height_title">Chat Line Height</string>
+   <string name="setting_display_page_live_update_notification">Уведомление об обновлении в реальном времени</string>
+   <string name="setting_display_page_live_update_notification_desc">Показывать уведомления об обновлениях в реальном времени во время генерации сообщений (Android 15+)</string>
+   <string name="setting_display_page_message_jumper_position_desc">Переместить переходчик сообщений влево</string>
+diff --git a/app/src/main/res/values-th/strings.xml b/app/src/main/res/values-th/strings.xml
+index db18eec..5c9cdf6 100644
+--- a/app/src/main/res/values-th/strings.xml
++++ b/app/src/main/res/values-th/strings.xml
+@@ -700,7 +700,10 @@
+   <string name="setting_display_page_enable_message_generation_haptic_effect_desc">เปิดใช้การตอบสนองแบบสั่นเมื่อกำลังสร้างข้อความ</string>
+   <string name="setting_display_page_enable_message_generation_haptic_effect_title">เอฟเฟกต์การสั่นเมื่อสร้างข้อความ</string>
+   <string name="setting_display_page_font_size_preview">ตอนตีสี่ ฉันเห็นดอกบีโกเนียยังตื่นอยู่ ฉันก็มักเป็นแบบนี้ — นอนตื่นอยู่คนเดียวในยามค่ำคืนอันเงียบสงบ แล้วคิดว่า ถ้ามีใครสักคนกำลังคิดถึงฉันในตอนนี้ คงจะวิเศษมาก</string>
++  <string name="setting_display_page_font_size_preset_default">Default</string>
++  <string name="setting_display_page_font_size_preset_deepseek">DeepSeek style</string>
+   <string name="setting_display_page_font_size_title">ขนาดตัวอักษรแชท</string>
++  <string name="setting_display_page_line_height_title">Chat Line Height</string>
+   <string name="setting_display_page_live_update_notification">การแจ้งเตือนแบบอัปเดตสด</string>
+   <string name="setting_display_page_live_update_notification_desc">แสดงการอัปเดตการแจ้งเตือนแบบเรียลไทม์ระหว่างการสร้างข้อความ (Android 15 ขึ้นไป)</string>
+   <string name="setting_display_page_message_jumper_position_desc">ย้ายปุ่มกระโดดไปยังข้อความไปทางด้านซ้าย</string>
+diff --git a/app/src/main/res/values-zh-rTW/strings.xml b/app/src/main/res/values-zh-rTW/strings.xml
+index ed8ffff..7c7caf6 100644
+--- a/app/src/main/res/values-zh-rTW/strings.xml
++++ b/app/src/main/res/values-zh-rTW/strings.xml
+@@ -633,7 +633,10 @@
+   <string name="setting_display_page_enable_message_generation_haptic_effect_desc">訊息生成時啟用觸覺回饋效果</string>
+   <string name="setting_display_page_enable_message_generation_haptic_effect_title">訊息生成觸覺回饋</string>
+   <string name="setting_display_page_font_size_preview">凌晨四點鐘，看到海棠花未眠。我常常這樣，在無人的夜裡獨自醒著，想，若有人此刻也在想我，那就好了。</string>
++  <string name="setting_display_page_font_size_preset_default">預設</string>
++  <string name="setting_display_page_font_size_preset_deepseek">DeepSeek 風格</string>
+   <string name="setting_display_page_font_size_title">聊天字體大小</string>
++  <string name="setting_display_page_line_height_title">Chat Line Height</string>
+   <string name="setting_display_page_live_update_notification">即時更新通知</string>
+   <string name="setting_display_page_live_update_notification_desc">在訊息產生期間顯示即時通知更新（Android 15+）</string>
+   <string name="setting_display_page_message_jumper_position_desc">將訊息跳轉按鈕移至左側</string>
+diff --git a/app/src/main/res/values-zh/strings.xml b/app/src/main/res/values-zh/strings.xml
+index 6cbd6de..fc92fca 100644
+--- a/app/src/main/res/values-zh/strings.xml
++++ b/app/src/main/res/values-zh/strings.xml
+@@ -673,7 +673,10 @@
+   <string name="setting_display_page_enable_message_generation_haptic_effect_desc">消息生成时启用触觉反馈效果</string>
+   <string name="setting_display_page_enable_message_generation_haptic_effect_title">消息生成触觉反馈</string>
+   <string name="setting_display_page_font_size_preview">凌晨四点钟，看到海棠花未眠。我常常这样，在无人的夜里独自醒着，想，若有人此刻也在想我，那就好了。</string>
++  <string name="setting_display_page_font_size_preset_default">默认</string>
++  <string name="setting_display_page_font_size_preset_deepseek">DeepSeek 风格</string>
+   <string name="setting_display_page_font_size_title">聊天字体大小</string>
++  <string name="setting_display_page_line_height_title">聊天行距倍率</string>
+   <string name="setting_display_page_live_update_notification">实时更新通知</string>
+   <string name="setting_display_page_live_update_notification_desc">在生成消息时显示实时通知更新（Android 15+）</string>
+   <string name="setting_display_page_message_jumper_position_desc">将消息导航移到左侧</string>
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index cf93db9..ebe2f1e 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -680,7 +680,10 @@
+   <string name="setting_display_page_enable_message_generation_haptic_effect_desc">Enable haptic feedback when messages are being generated</string>
+   <string name="setting_display_page_enable_message_generation_haptic_effect_title">Message Generation Haptic Effect</string>
+   <string name="setting_display_page_font_size_preview">At four in the morning, I saw the begonia flowers still awake. I am often like this — lying awake alone in the quiet night, thinking: if someone is thinking of me at this moment, that would be wonderful.</string>
++  <string name="setting_display_page_font_size_preset_default">Default</string>
++  <string name="setting_display_page_font_size_preset_deepseek">DeepSeek style</string>
+   <string name="setting_display_page_font_size_title">Chat Font Size</string>
++  <string name="setting_display_page_line_height_title">Chat Line Height</string>
+   <string name="setting_display_page_live_update_notification">Live Update Notification</string>
+   <string name="setting_display_page_live_update_notification_desc">Show real-time notification updates during message generation (Android 15+)</string>
+   <string name="setting_display_page_message_jumper_position_desc">Move  Message Jumper to left side</string>
