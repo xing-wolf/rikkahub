@@ -338,13 +338,13 @@ index 3bf756b..06f67ae 100644
                              )
                          }
 diff --git a/app/src/main/res/values-ar/strings.xml b/app/src/main/res/values-ar/strings.xml
-index a6e28cf..4bb002a 100644
+index a304922..d904e6e 100644
 --- a/app/src/main/res/values-ar/strings.xml
 +++ b/app/src/main/res/values-ar/strings.xml
-@@ -1986,4 +1986,9 @@
+@@ -1985,4 +1985,9 @@
+   <string name="workspace_detail_select_file">اختيار ملف</string>
    <string name="workspace_detail_exit_selection">إنهاء التحديد</string>
    <string name="workspace_detail_name_exists">يوجد ملف أو مجلد بهذا الاسم بالفعل</string>
-   <string name="chat_generation_provider_busy">المزوّد مشغول مؤقتًا</string>
 +    <string name="setting_display_page_line_height_title">ارتفاع سطر الدردشة</string>
 +    <string name="setting_display_page_font_size_preset_default">افتراضي</string>
 +    <string name="setting_display_page_font_size_preset_deepseek">نمط DeepSeek</string>
@@ -352,13 +352,13 @@ index a6e28cf..4bb002a 100644
 +    <string name="setting_display_page_letter_spacing_title">تباعد أحرف الدردشة</string>
  </resources>
 diff --git a/app/src/main/res/values-de/strings.xml b/app/src/main/res/values-de/strings.xml
-index 4efe08a..8f9c2b7 100644
+index f072e1e..9f56235 100644
 --- a/app/src/main/res/values-de/strings.xml
 +++ b/app/src/main/res/values-de/strings.xml
-@@ -1986,4 +1986,9 @@
+@@ -1985,4 +1985,9 @@
+   <string name="workspace_detail_select_file">Datei auswählen</string>
    <string name="workspace_detail_exit_selection">Auswahl beenden</string>
    <string name="workspace_detail_name_exists">Eine Datei oder ein Ordner mit diesem Namen existiert bereits</string>
-   <string name="chat_generation_provider_busy">Anbieter ist vorübergehend ausgelastet</string>
 +    <string name="setting_display_page_line_height_title">Chat-Zeilenhöhe</string>
 +    <string name="setting_display_page_font_size_preset_default">Standard</string>
 +    <string name="setting_display_page_font_size_preset_deepseek">DeepSeek-Stil</string>
@@ -366,13 +366,13 @@ index 4efe08a..8f9c2b7 100644
 +    <string name="setting_display_page_letter_spacing_title">Chat-Zeichenabstand</string>
  </resources>
 diff --git a/app/src/main/res/values-ja/strings.xml b/app/src/main/res/values-ja/strings.xml
-index 810ad41..4629057 100644
+index 4bba998..11a6112 100644
 --- a/app/src/main/res/values-ja/strings.xml
 +++ b/app/src/main/res/values-ja/strings.xml
-@@ -1988,4 +1988,9 @@ mDNSアドレス: .localホスト名を使用し、IPを知らなくても同じ
+@@ -1987,4 +1987,9 @@ mDNSアドレス: .localホスト名を使用し、IPを知らなくても同じ
+   <string name="workspace_detail_select_file">ファイルを選択</string>
    <string name="workspace_detail_exit_selection">選択を終了</string>
    <string name="workspace_detail_name_exists">この名前のファイルまたはフォルダは既に存在します</string>
-   <string name="chat_generation_provider_busy">プロバイダーが一時的に混雑しています</string>
 +    <string name="setting_display_page_line_height_title">チャットの行の高さ</string>
 +    <string name="setting_display_page_font_size_preset_default">デフォルト</string>
 +    <string name="setting_display_page_font_size_preset_deepseek">DeepSeek スタイル</string>
@@ -380,13 +380,13 @@ index 810ad41..4629057 100644
 +    <string name="setting_display_page_letter_spacing_title">チャットの文字間隔</string>
  </resources>
 diff --git a/app/src/main/res/values-ko-rKR/strings.xml b/app/src/main/res/values-ko-rKR/strings.xml
-index f819281..b0440cb 100644
+index 9cf61b6..ba32946 100644
 --- a/app/src/main/res/values-ko-rKR/strings.xml
 +++ b/app/src/main/res/values-ko-rKR/strings.xml
-@@ -1988,4 +1988,9 @@ mDNS 주소: .local 호스트네임을 사용하며, IP를 몰라도 같은 네
+@@ -1987,4 +1987,9 @@ mDNS 주소: .local 호스트네임을 사용하며, IP를 몰라도 같은 네
+   <string name="workspace_detail_select_file">파일 선택</string>
    <string name="workspace_detail_exit_selection">선택 종료</string>
    <string name="workspace_detail_name_exists">이 이름의 파일 또는 폴더가 이미 존재합니다</string>
-   <string name="chat_generation_provider_busy">제공자가 일시적으로 혼잡합니다</string>
 +    <string name="setting_display_page_line_height_title">채팅 줄 높이</string>
 +    <string name="setting_display_page_font_size_preset_default">기본</string>
 +    <string name="setting_display_page_font_size_preset_deepseek">DeepSeek 스타일</string>
@@ -394,13 +394,13 @@ index f819281..b0440cb 100644
 +    <string name="setting_display_page_letter_spacing_title">채팅 자간</string>
  </resources>
 diff --git a/app/src/main/res/values-ru/strings.xml b/app/src/main/res/values-ru/strings.xml
-index 24a3de3..9bb92f4 100644
+index 60f035c..7bfec3b 100644
 --- a/app/src/main/res/values-ru/strings.xml
 +++ b/app/src/main/res/values-ru/strings.xml
-@@ -1988,4 +1988,9 @@
+@@ -1987,4 +1987,9 @@
+   <string name="workspace_detail_select_file">Выбрать файл</string>
    <string name="workspace_detail_exit_selection">Выйти из режима выбора</string>
    <string name="workspace_detail_name_exists">Файл или папка с таким именем уже существует</string>
-   <string name="chat_generation_provider_busy">Провайдер временно перегружен</string>
 +    <string name="setting_display_page_line_height_title">Высота строки чата</string>
 +    <string name="setting_display_page_font_size_preset_default">По умолчанию</string>
 +    <string name="setting_display_page_font_size_preset_deepseek">Стиль DeepSeek</string>
@@ -408,13 +408,13 @@ index 24a3de3..9bb92f4 100644
 +    <string name="setting_display_page_letter_spacing_title">Межбуквенный интервал</string>
  </resources>
 diff --git a/app/src/main/res/values-th/strings.xml b/app/src/main/res/values-th/strings.xml
-index e163b41..44be108 100644
+index db18eec..d2133ca 100644
 --- a/app/src/main/res/values-th/strings.xml
 +++ b/app/src/main/res/values-th/strings.xml
-@@ -1988,4 +1988,9 @@
+@@ -1987,4 +1987,9 @@
+   <string name="workspace_detail_select_file">เลือกไฟล์</string>
    <string name="workspace_detail_exit_selection">ออกจากการเลือก</string>
    <string name="workspace_detail_name_exists">มีไฟล์หรือโฟลเดอร์ชื่อนี้อยู่แล้ว</string>
-   <string name="chat_generation_provider_busy">ผู้ให้บริการไม่ว่างชั่วคราว</string>
 +    <string name="setting_display_page_line_height_title">ความสูงบรรทัดแชท</string>
 +    <string name="setting_display_page_font_size_preset_default">ค่าเริ่มต้น</string>
 +    <string name="setting_display_page_font_size_preset_deepseek">สไตล์ DeepSeek</string>
@@ -422,13 +422,13 @@ index e163b41..44be108 100644
 +    <string name="setting_display_page_letter_spacing_title">ระยะห่างตัวอักษรแชท</string>
  </resources>
 diff --git a/app/src/main/res/values-zh-rTW/strings.xml b/app/src/main/res/values-zh-rTW/strings.xml
-index edb7a1d..28dba69 100644
+index ed8ffff..a083527 100644
 --- a/app/src/main/res/values-zh-rTW/strings.xml
 +++ b/app/src/main/res/values-zh-rTW/strings.xml
-@@ -1986,4 +1986,9 @@
+@@ -1985,4 +1985,9 @@
+   <string name="workspace_detail_select_file">選擇檔案</string>
    <string name="workspace_detail_exit_selection">退出選取</string>
    <string name="workspace_detail_name_exists">已有相同名稱的檔案或資料夾</string>
-   <string name="chat_generation_provider_busy">提供商暫時忙碌</string>
 +    <string name="setting_display_page_line_height_title">聊天行距倍率</string>
 +    <string name="setting_display_page_font_size_preset_default">預設</string>
 +    <string name="setting_display_page_font_size_preset_deepseek">DeepSeek 風格</string>
@@ -436,13 +436,13 @@ index edb7a1d..28dba69 100644
 +    <string name="setting_display_page_letter_spacing_title">聊天字間距倍率</string>
  </resources>
 diff --git a/app/src/main/res/values-zh/strings.xml b/app/src/main/res/values-zh/strings.xml
-index 5281d8b..b5fdc6f 100644
+index 6cbd6de..d33366e 100644
 --- a/app/src/main/res/values-zh/strings.xml
 +++ b/app/src/main/res/values-zh/strings.xml
-@@ -1990,4 +1990,9 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过
+@@ -1989,4 +1989,9 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过
+   <string name="workspace_detail_select_file">选择文件</string>
    <string name="workspace_detail_exit_selection">退出选择</string>
    <string name="workspace_detail_name_exists">已存在同名的文件或文件夹</string>
-   <string name="chat_generation_provider_busy">提供商暂时繁忙</string>
 +    <string name="setting_display_page_line_height_title">聊天行距倍率</string>
 +    <string name="setting_display_page_font_size_preset_default">默认</string>
 +    <string name="setting_display_page_font_size_preset_deepseek">DeepSeek 风格</string>
@@ -450,13 +450,13 @@ index 5281d8b..b5fdc6f 100644
 +    <string name="setting_display_page_letter_spacing_title">聊天字间距倍率</string>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index acda071..66739dd 100644
+index cf93db9..0ae35c7 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
-@@ -1988,4 +1988,9 @@
+@@ -1987,4 +1987,9 @@
+   <string name="workspace_detail_select_file">Select file</string>
    <string name="workspace_detail_exit_selection">Exit selection</string>
    <string name="workspace_detail_name_exists">A file or folder with this name already exists</string>
-   <string name="chat_generation_provider_busy">Provider is temporarily busy</string>
 +    <string name="setting_display_page_line_height_title">Chat line height</string>
 +    <string name="setting_display_page_font_size_preset_default">Default</string>
 +    <string name="setting_display_page_font_size_preset_deepseek">DeepSeek style</string>
