@@ -1,34 +1,74 @@
 diff --git a/app/src/main/java/me/rerere/rikkahub/data/datastore/Settings.kt b/app/src/main/java/me/rerere/rikkahub/data/datastore/Settings.kt
-index 5210234..b976a15 100644
+index 5210234..6f40388 100644
 --- a/app/src/main/java/me/rerere/rikkahub/data/datastore/Settings.kt
 +++ b/app/src/main/java/me/rerere/rikkahub/data/datastore/Settings.kt
-@@ -177,6 +177,8 @@ data class DisplaySetting(
+@@ -177,6 +177,10 @@ data class DisplaySetting(
      val showMessageJumper: Boolean = true,
      val messageJumperOnLeft: Boolean = false,
      val fontSizeRatio: Float = 1.0f,
 +    // 行高倍率：相对 Material 默认行高（1.5 倍字号），1.17 ≈ DeepSeek 网页的 1.75 倍字号
 +    val lineHeightRatio: Float = 1.0f,
++    // 字重倍率：0.75（Light）~ 1.15（Medium），默认 1.0 为字体原本粗细
++    val fontWeightRatio: Float = 1.0f,
      val enableMessageGenerationHapticEffect: Boolean = false,
      val skipCropImage: Boolean = true,
      val enableNotificationOnMessageGeneration: Boolean = false,
 diff --git a/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt b/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt
-index 0cd4630..058717b 100644
+index 0cd4630..120f317 100644
 --- a/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt
 +++ b/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt
-@@ -150,7 +150,7 @@ fun ChatMessage(
+@@ -1,6 +1,7 @@
+ package me.rerere.rikkahub.ui.components.message
+ 
+ import androidx.compose.animation.AnimatedVisibility
++import kotlin.math.roundToInt
+ import androidx.compose.animation.animateContentSize
+ import androidx.compose.animation.fadeIn
+ import androidx.compose.animation.fadeOut
+@@ -55,6 +56,7 @@ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.text.LinkAnnotation
+ import androidx.compose.ui.text.buildAnnotatedString
+ import androidx.compose.ui.text.withLink
++import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.unit.lerp
+ import androidx.compose.ui.util.fastAll
+@@ -150,8 +152,12 @@ fun ChatMessage(
      val chatFontFamily = LocalChatFontFamily.current ?: rememberChatFontFamily(settings)
      val textStyle = LocalTextStyle.current.copy(
          fontSize = LocalTextStyle.current.fontSize * settings.fontSizeRatio,
 -        lineHeight = LocalTextStyle.current.lineHeight * settings.fontSizeRatio,
+-        fontFamily = chatFontFamily
 +        lineHeight = LocalTextStyle.current.lineHeight * settings.fontSizeRatio * settings.lineHeightRatio,
-         fontFamily = chatFontFamily
++        fontFamily = chatFontFamily,
++        fontWeight = FontWeight(
++            (LocalTextStyle.current.fontWeight.weight * settings.fontWeightRatio)
++                .roundToInt().coerceIn(100, 900)
++        )
      )
      var showActionsSheet by remember { mutableStateOf(false) }
+     var showSelectCopySheet by remember { mutableStateOf(false) }
 diff --git a/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageReasoning.kt b/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageReasoning.kt
-index b9debd2..f001bc5 100644
+index b9debd2..5817a17 100644
 --- a/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageReasoning.kt
 +++ b/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageReasoning.kt
-@@ -138,11 +138,13 @@ private fun ReasoningContent(
+@@ -1,6 +1,7 @@
+ package me.rerere.rikkahub.ui.components.message
+ 
+ import androidx.compose.animation.AnimatedContent
++import kotlin.math.roundToInt
+ import androidx.compose.animation.fadeIn
+ import androidx.compose.animation.fadeOut
+ import androidx.compose.animation.slideInVertically
+@@ -35,6 +36,7 @@ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.graphics.graphicsLayer
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.text.TextStyle
++import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.unit.dp
+ import kotlinx.coroutines.delay
+ import kotlinx.coroutines.isActive
+@@ -138,12 +140,18 @@ private fun ReasoningContent(
      loading: Boolean,
  ) {
      val isPreview = expandState == ReasoningCardState.Preview
@@ -42,38 +82,66 @@ index b9debd2..f001bc5 100644
 -        lineHeight = bodySmall.lineHeight * fontSizeRatio,
 +        lineHeight = bodySmall.lineHeight * fontSizeRatio * lineHeightRatio,
          fontFamily = LocalTextStyle.current.fontFamily,
++        fontWeight = FontWeight(
++            (bodySmall.fontWeight.weight * displaySetting.fontWeightRatio)
++                .roundToInt().coerceIn(100, 900)
++        ),
      )
      Column(
+         modifier = Modifier
 diff --git a/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationExport.kt b/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationExport.kt
-index 2174a44..ee8eab3 100644
+index 2174a44..324411e 100644
 --- a/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationExport.kt
 +++ b/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationExport.kt
-@@ -652,10 +652,11 @@ private fun ExportedChatMessage(
+@@ -1,6 +1,7 @@
+ package me.rerere.rikkahub.ui.pages.chat
+ 
+ import android.content.Context
++import kotlin.math.roundToInt
+ import android.graphics.Bitmap
+ import android.net.Uri
+ import android.provider.OpenableColumns
+@@ -70,6 +71,7 @@ import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.res.painterResource
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.text.font.FontFamily
++import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.Density
+ import androidx.compose.ui.unit.dp
+@@ -652,11 +654,16 @@ private fun ExportedChatMessage(
      // 跟聊天页一样用聊天字体和字号缩放
      val chatFontFamily = LocalChatFontFamily.current ?: rememberChatFontFamily(settings.displaySetting)
      val fontSizeRatio = settings.displaySetting.fontSizeRatio
 +    val lineHeightRatio = settings.displaySetting.lineHeightRatio
++    val fontWeightRatio = settings.displaySetting.fontWeightRatio
      val bodyMedium = MaterialTheme.typography.bodyMedium
      val textStyle = bodyMedium.copy(
          fontSize = bodyMedium.fontSize * fontSizeRatio,
 -        lineHeight = bodyMedium.lineHeight * fontSizeRatio,
 +        lineHeight = bodyMedium.lineHeight * fontSizeRatio * lineHeightRatio,
          fontFamily = chatFontFamily,
++        fontWeight = FontWeight(
++            (bodyMedium.fontWeight.weight * fontWeightRatio).roundToInt().coerceIn(100, 900)
++        ),
      )
      val messageContent: @Composable () -> Unit = {
-@@ -681,6 +682,7 @@ private fun ExportedChatMessage(
+         Column(
+@@ -681,6 +688,8 @@ private fun ExportedChatMessage(
                                              expanded = options.expandReasoning,
                                              fontFamily = chatFontFamily,
                                              fontSizeRatio = fontSizeRatio,
 +                                            lineHeightRatio = lineHeightRatio,
++                                            fontWeightRatio = fontWeightRatio,
                                          )
                                      }
  
-@@ -796,11 +798,12 @@ private fun ChainOfThoughtScope.ExportedReasoningStep(
+@@ -796,12 +805,17 @@ private fun ChainOfThoughtScope.ExportedReasoningStep(
      expanded: Boolean,
      fontFamily: FontFamily,
      fontSizeRatio: Float,
 +    lineHeightRatio: Float = 1.0f,
++    fontWeightRatio: Float = 1.0f,
  ) {
      val bodySmall = MaterialTheme.typography.bodySmall
      val reasoningTextStyle = bodySmall.copy(
@@ -81,10 +149,14 @@ index 2174a44..ee8eab3 100644
 -        lineHeight = bodySmall.lineHeight * fontSizeRatio,
 +        lineHeight = bodySmall.lineHeight * fontSizeRatio * lineHeightRatio,
          fontFamily = fontFamily,
++        fontWeight = FontWeight(
++            (bodySmall.fontWeight.weight * fontWeightRatio).roundToInt().coerceIn(100, 900)
++        ),
      )
      val duration = reasoning.finishedAt?.let { endTime ->
+         endTime - reasoning.createdAt
 diff --git a/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesUIPage.kt b/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesUIPage.kt
-index 3bf756b..2fba5f8 100644
+index 3bf756b..178f025 100644
 --- a/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesUIPage.kt
 +++ b/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesUIPage.kt
 @@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
@@ -95,7 +167,7 @@ index 3bf756b..2fba5f8 100644
  import androidx.compose.material3.Icon
  import androidx.compose.material3.IconButton
  import androidx.compose.material3.LargeFlexibleTopAppBar
-@@ -345,6 +346,58 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
+@@ -345,6 +346,62 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
                              steps = 11,
                              modifier = Modifier.fillMaxWidth(),
                          )
@@ -133,7 +205,11 @@ index 3bf756b..2fba5f8 100644
 +                                style = LocalTextStyle.current.copy(
 +                                    fontSize = LocalTextStyle.current.fontSize * displaySetting.fontSizeRatio,
 +                                    lineHeight = LocalTextStyle.current.lineHeight * displaySetting.fontSizeRatio * displaySetting.lineHeightRatio,
-+                                    fontFamily = chatFontFamily
++                                    fontFamily = chatFontFamily,
++                                    fontWeight = FontWeight(
++                                        (LocalTextStyle.current.fontWeight.weight * displaySetting.fontWeightRatio)
++                                            .roundToInt().coerceIn(100, 900)
++                                    )
 +                                )
 +                            )
 +                        }
@@ -154,17 +230,57 @@ index 3bf756b..2fba5f8 100644
                          // 预览放在凹下去的底色里，和设置项本身区分开
                          Surface(
                              modifier = Modifier.fillMaxWidth(),
-@@ -356,7 +409,7 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
+@@ -356,8 +413,46 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
                                  modifier = Modifier.padding(12.dp),
                                  style = LocalTextStyle.current.copy(
                                      fontSize = LocalTextStyle.current.fontSize * displaySetting.fontSizeRatio,
 -                                    lineHeight = LocalTextStyle.current.lineHeight * displaySetting.fontSizeRatio,
+-                                    fontFamily = chatFontFamily
 +                                    lineHeight = LocalTextStyle.current.lineHeight * displaySetting.fontSizeRatio * displaySetting.lineHeightRatio,
-                                     fontFamily = chatFontFamily
++                                    fontFamily = chatFontFamily,
++                                    fontWeight = FontWeight(
++                                        (LocalTextStyle.current.fontWeight.weight * displaySetting.fontWeightRatio)
++                                            .roundToInt().coerceIn(100, 900)
++                                    )
++                                )
++                            )
++                        }
++                    }
++                    formItem(
++                        headlineContent = { Text(stringResource(R.string.setting_display_page_font_weight_title)) },
++                        trailingContent = { CardGroupValue("${(displaySetting.fontWeightRatio * 100).roundToInt()}%") },
++                    ) {
++                        Slider(
++                            value = displaySetting.fontWeightRatio,
++                            onValueChange = {
++                                updateDisplaySetting(displaySetting.copy(fontWeightRatio = it))
++                            },
++                            valueRange = 0.75f..1.15f,
++                            steps = 7,
++                            modifier = Modifier.fillMaxWidth(),
++                        )
++                        // 预览放在凹下去的底色里，和设置项本身区分开
++                        Surface(
++                            modifier = Modifier.fillMaxWidth(),
++                            shape = MaterialTheme.shapes.large,
++                            color = MaterialTheme.colorScheme.surfaceContainer,
++                        ) {
++                            MarkdownBlock(
++                                content = stringResource(R.string.setting_display_page_font_size_preview),
++                                modifier = Modifier.padding(12.dp),
++                                style = LocalTextStyle.current.copy(
++                                    fontSize = LocalTextStyle.current.fontSize * displaySetting.fontSizeRatio,
++                                    lineHeight = LocalTextStyle.current.lineHeight * displaySetting.fontSizeRatio * displaySetting.lineHeightRatio,
++                                    fontFamily = chatFontFamily,
++                                    fontWeight = FontWeight(
++                                        (LocalTextStyle.current.fontWeight.weight * displaySetting.fontWeightRatio)
++                                            .roundToInt().coerceIn(100, 900)
++                                    )
                                  )
                              )
+                         }
 diff --git a/app/src/main/res/values-ar/strings.xml b/app/src/main/res/values-ar/strings.xml
-index a304922..e44ac77 100644
+index a304922..6224253 100644
 --- a/app/src/main/res/values-ar/strings.xml
 +++ b/app/src/main/res/values-ar/strings.xml
 @@ -780,7 +780,10 @@
@@ -178,8 +294,14 @@ index a304922..e44ac77 100644
    <string name="setting_display_page_live_update_notification">إشعار التحديث المباشر</string>
    <string name="setting_display_page_live_update_notification_desc">إظهار تحديثات الإشعارات في الوقت الفعلي أثناء إنشاء الرسائل (Android 15+)</string>
    <string name="setting_display_page_message_jumper_position_desc">نقل أداة الانتقال بين الرسائل إلى الجانب الأيسر</string>
+@@ -1985,4 +1988,5 @@
+   <string name="workspace_detail_select_file">اختيار ملف</string>
+   <string name="workspace_detail_exit_selection">إنهاء التحديد</string>
+   <string name="workspace_detail_name_exists">يوجد ملف أو مجلد بهذا الاسم بالفعل</string>
++    <string name="setting_display_page_font_weight_title">وزن خط الدردشة</string>
+ </resources>
 diff --git a/app/src/main/res/values-de/strings.xml b/app/src/main/res/values-de/strings.xml
-index f072e1e..1362927 100644
+index f072e1e..fd5157f 100644
 --- a/app/src/main/res/values-de/strings.xml
 +++ b/app/src/main/res/values-de/strings.xml
 @@ -709,7 +709,10 @@
@@ -193,8 +315,14 @@ index f072e1e..1362927 100644
    <string name="setting_display_page_live_update_notification">Live-Update-Benachrichtigung</string>
    <string name="setting_display_page_live_update_notification_desc">Echtzeit-Aktualisierungen der Benachrichtigung während der Nachrichtengenerierung anzeigen (Android 15+)</string>
    <string name="setting_display_page_message_jumper_position_desc">Nachrichten-Sprungleiste auf die linke Seite verschieben</string>
+@@ -1985,4 +1988,5 @@
+   <string name="workspace_detail_select_file">Datei auswählen</string>
+   <string name="workspace_detail_exit_selection">Auswahl beenden</string>
+   <string name="workspace_detail_name_exists">Eine Datei oder ein Ordner mit diesem Namen existiert bereits</string>
++    <string name="setting_display_page_font_weight_title">Chat-Schriftstärke</string>
+ </resources>
 diff --git a/app/src/main/res/values-ja/strings.xml b/app/src/main/res/values-ja/strings.xml
-index 4bba998..df009c0 100644
+index 4bba998..21f16af 100644
 --- a/app/src/main/res/values-ja/strings.xml
 +++ b/app/src/main/res/values-ja/strings.xml
 @@ -633,7 +633,10 @@
@@ -208,8 +336,14 @@ index 4bba998..df009c0 100644
    <string name="setting_display_page_live_update_notification">ライブアップデート通知</string>
    <string name="setting_display_page_live_update_notification_desc">メッセージ生成中のリアルタイム通知アップデートを表示（Android 15以降）</string>
    <string name="setting_display_page_message_jumper_position_desc">メッセージジャンパーを左側に移動</string>
+@@ -1987,4 +1990,5 @@ mDNSアドレス: .localホスト名を使用し、IPを知らなくても同じ
+   <string name="workspace_detail_select_file">ファイルを選択</string>
+   <string name="workspace_detail_exit_selection">選択を終了</string>
+   <string name="workspace_detail_name_exists">この名前のファイルまたはフォルダは既に存在します</string>
++    <string name="setting_display_page_font_weight_title">チャットの文字の太さ</string>
+ </resources>
 diff --git a/app/src/main/res/values-ko-rKR/strings.xml b/app/src/main/res/values-ko-rKR/strings.xml
-index 9cf61b6..261df2d 100644
+index 9cf61b6..b9a86d7 100644
 --- a/app/src/main/res/values-ko-rKR/strings.xml
 +++ b/app/src/main/res/values-ko-rKR/strings.xml
 @@ -633,7 +633,10 @@
@@ -223,8 +357,14 @@ index 9cf61b6..261df2d 100644
    <string name="setting_display_page_live_update_notification">실시간 업데이트 알림</string>
    <string name="setting_display_page_live_update_notification_desc">메시지 생성 중 실시간 알림 업데이트 표시 (Android 15+)</string>
    <string name="setting_display_page_message_jumper_position_desc">메시지 점퍼를 왼쪽으로 이동</string>
+@@ -1987,4 +1990,5 @@ mDNS 주소: .local 호스트네임을 사용하며, IP를 몰라도 같은 네
+   <string name="workspace_detail_select_file">파일 선택</string>
+   <string name="workspace_detail_exit_selection">선택 종료</string>
+   <string name="workspace_detail_name_exists">이 이름의 파일 또는 폴더가 이미 존재합니다</string>
++    <string name="setting_display_page_font_weight_title">채팅 글꼴 두께</string>
+ </resources>
 diff --git a/app/src/main/res/values-ru/strings.xml b/app/src/main/res/values-ru/strings.xml
-index 60f035c..696f227 100644
+index 60f035c..09ec1a3 100644
 --- a/app/src/main/res/values-ru/strings.xml
 +++ b/app/src/main/res/values-ru/strings.xml
 @@ -633,7 +633,10 @@
@@ -238,8 +378,14 @@ index 60f035c..696f227 100644
    <string name="setting_display_page_live_update_notification">Уведомление об обновлении в реальном времени</string>
    <string name="setting_display_page_live_update_notification_desc">Показывать уведомления об обновлениях в реальном времени во время генерации сообщений (Android 15+)</string>
    <string name="setting_display_page_message_jumper_position_desc">Переместить переходчик сообщений влево</string>
+@@ -1987,4 +1990,5 @@
+   <string name="workspace_detail_select_file">Выбрать файл</string>
+   <string name="workspace_detail_exit_selection">Выйти из режима выбора</string>
+   <string name="workspace_detail_name_exists">Файл или папка с таким именем уже существует</string>
++    <string name="setting_display_page_font_weight_title">Толщина шрифта чата</string>
+ </resources>
 diff --git a/app/src/main/res/values-th/strings.xml b/app/src/main/res/values-th/strings.xml
-index db18eec..5c9cdf6 100644
+index db18eec..cf3dedb 100644
 --- a/app/src/main/res/values-th/strings.xml
 +++ b/app/src/main/res/values-th/strings.xml
 @@ -700,7 +700,10 @@
@@ -253,8 +399,14 @@ index db18eec..5c9cdf6 100644
    <string name="setting_display_page_live_update_notification">การแจ้งเตือนแบบอัปเดตสด</string>
    <string name="setting_display_page_live_update_notification_desc">แสดงการอัปเดตการแจ้งเตือนแบบเรียลไทม์ระหว่างการสร้างข้อความ (Android 15 ขึ้นไป)</string>
    <string name="setting_display_page_message_jumper_position_desc">ย้ายปุ่มกระโดดไปยังข้อความไปทางด้านซ้าย</string>
+@@ -1987,4 +1990,5 @@
+   <string name="workspace_detail_select_file">เลือกไฟล์</string>
+   <string name="workspace_detail_exit_selection">ออกจากการเลือก</string>
+   <string name="workspace_detail_name_exists">มีไฟล์หรือโฟลเดอร์ชื่อนี้อยู่แล้ว</string>
++    <string name="setting_display_page_font_weight_title">ความหนาฟอนต์แชท</string>
+ </resources>
 diff --git a/app/src/main/res/values-zh-rTW/strings.xml b/app/src/main/res/values-zh-rTW/strings.xml
-index ed8ffff..7c7caf6 100644
+index ed8ffff..c99ae34 100644
 --- a/app/src/main/res/values-zh-rTW/strings.xml
 +++ b/app/src/main/res/values-zh-rTW/strings.xml
 @@ -633,7 +633,10 @@
@@ -268,8 +420,14 @@ index ed8ffff..7c7caf6 100644
    <string name="setting_display_page_live_update_notification">即時更新通知</string>
    <string name="setting_display_page_live_update_notification_desc">在訊息產生期間顯示即時通知更新（Android 15+）</string>
    <string name="setting_display_page_message_jumper_position_desc">將訊息跳轉按鈕移至左側</string>
+@@ -1985,4 +1988,5 @@
+   <string name="workspace_detail_select_file">選擇檔案</string>
+   <string name="workspace_detail_exit_selection">退出選取</string>
+   <string name="workspace_detail_name_exists">已有相同名稱的檔案或資料夾</string>
++    <string name="setting_display_page_font_weight_title">字體粗細</string>
+ </resources>
 diff --git a/app/src/main/res/values-zh/strings.xml b/app/src/main/res/values-zh/strings.xml
-index 6cbd6de..fc92fca 100644
+index 6cbd6de..6d0d6b6 100644
 --- a/app/src/main/res/values-zh/strings.xml
 +++ b/app/src/main/res/values-zh/strings.xml
 @@ -673,7 +673,10 @@
@@ -283,8 +441,14 @@ index 6cbd6de..fc92fca 100644
    <string name="setting_display_page_live_update_notification">实时更新通知</string>
    <string name="setting_display_page_live_update_notification_desc">在生成消息时显示实时通知更新（Android 15+）</string>
    <string name="setting_display_page_message_jumper_position_desc">将消息导航移到左侧</string>
+@@ -1989,4 +1992,5 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过
+   <string name="workspace_detail_select_file">选择文件</string>
+   <string name="workspace_detail_exit_selection">退出选择</string>
+   <string name="workspace_detail_name_exists">已存在同名的文件或文件夹</string>
++    <string name="setting_display_page_font_weight_title">字体粗细</string>
+ </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index cf93db9..ebe2f1e 100644
+index cf93db9..5c4b425 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -680,7 +680,10 @@
@@ -298,3 +462,9 @@ index cf93db9..ebe2f1e 100644
    <string name="setting_display_page_live_update_notification">Live Update Notification</string>
    <string name="setting_display_page_live_update_notification_desc">Show real-time notification updates during message generation (Android 15+)</string>
    <string name="setting_display_page_message_jumper_position_desc">Move  Message Jumper to left side</string>
+@@ -1987,4 +1990,5 @@
+   <string name="workspace_detail_select_file">Select file</string>
+   <string name="workspace_detail_exit_selection">Exit selection</string>
+   <string name="workspace_detail_name_exists">A file or folder with this name already exists</string>
++    <string name="setting_display_page_font_weight_title">Chat font weight</string>
+ </resources>
