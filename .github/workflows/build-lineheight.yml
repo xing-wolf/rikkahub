@@ -64,13 +64,12 @@ jobs:
             "configuration_version": "1"
           }
           JSON
-          keytool -genkeypair -keystore app/local.keystore -alias local -storepass android -keypass android -dname "CN=Local" -keyalg RSA -keysize 2048 -validity 10000
-          cat > local.properties <<EOF
+                    cat > local.properties <<EOF
           sdk.dir=$ANDROID_HOME
-          storeFile=$PWD/app/local.keystore
-          storePassword=android
-          keyAlias=local
-          keyPassword=android
+          storeFile=$PWD/patch/rikkahub-release.jks
+          storePassword=rikkahub
+          keyAlias=rikkahub
+          keyPassword=rikkahub
           EOF
 
       - name: Build APK
