@@ -14,7 +14,7 @@ index 5210234..6f40388 100644
      val skipCropImage: Boolean = true,
      val enableNotificationOnMessageGeneration: Boolean = false,
 diff --git a/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt b/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt
-index 0cd4630..120f317 100644
+index 0cd4630..e9e75f7 100644
 --- a/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt
 +++ b/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt
 @@ -1,6 +1,7 @@
@@ -42,14 +42,14 @@ index 0cd4630..120f317 100644
 +        lineHeight = LocalTextStyle.current.lineHeight * settings.fontSizeRatio * settings.lineHeightRatio,
 +        fontFamily = chatFontFamily,
 +        fontWeight = FontWeight(
-+            (LocalTextStyle.current.fontWeight.weight * settings.fontWeightRatio)
++            ((LocalTextStyle.current.fontWeight ?: FontWeight.Normal).weight * settings.fontWeightRatio)
 +                .roundToInt().coerceIn(100, 900)
 +        )
      )
      var showActionsSheet by remember { mutableStateOf(false) }
      var showSelectCopySheet by remember { mutableStateOf(false) }
 diff --git a/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageReasoning.kt b/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageReasoning.kt
-index b9debd2..5817a17 100644
+index b9debd2..251d269 100644
 --- a/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageReasoning.kt
 +++ b/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageReasoning.kt
 @@ -1,6 +1,7 @@
@@ -83,14 +83,14 @@ index b9debd2..5817a17 100644
 +        lineHeight = bodySmall.lineHeight * fontSizeRatio * lineHeightRatio,
          fontFamily = LocalTextStyle.current.fontFamily,
 +        fontWeight = FontWeight(
-+            (bodySmall.fontWeight.weight * displaySetting.fontWeightRatio)
++            ((bodySmall.fontWeight ?: FontWeight.Normal).weight * displaySetting.fontWeightRatio)
 +                .roundToInt().coerceIn(100, 900)
 +        ),
      )
      Column(
          modifier = Modifier
 diff --git a/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationExport.kt b/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationExport.kt
-index 2174a44..324411e 100644
+index 2174a44..f71413d 100644
 --- a/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationExport.kt
 +++ b/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationExport.kt
 @@ -1,6 +1,7 @@
@@ -122,7 +122,7 @@ index 2174a44..324411e 100644
 +        lineHeight = bodyMedium.lineHeight * fontSizeRatio * lineHeightRatio,
          fontFamily = chatFontFamily,
 +        fontWeight = FontWeight(
-+            (bodyMedium.fontWeight.weight * fontWeightRatio).roundToInt().coerceIn(100, 900)
++            ((bodyMedium.fontWeight ?: FontWeight.Normal).weight * fontWeightRatio).roundToInt().coerceIn(100, 900)
 +        ),
      )
      val messageContent: @Composable () -> Unit = {
@@ -150,13 +150,13 @@ index 2174a44..324411e 100644
 +        lineHeight = bodySmall.lineHeight * fontSizeRatio * lineHeightRatio,
          fontFamily = fontFamily,
 +        fontWeight = FontWeight(
-+            (bodySmall.fontWeight.weight * fontWeightRatio).roundToInt().coerceIn(100, 900)
++            ((bodySmall.fontWeight ?: FontWeight.Normal).weight * fontWeightRatio).roundToInt().coerceIn(100, 900)
 +        ),
      )
      val duration = reasoning.finishedAt?.let { endTime ->
          endTime - reasoning.createdAt
 diff --git a/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesUIPage.kt b/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesUIPage.kt
-index 3bf756b..178f025 100644
+index 3bf756b..e41d22d 100644
 --- a/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesUIPage.kt
 +++ b/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesUIPage.kt
 @@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
@@ -167,7 +167,15 @@ index 3bf756b..178f025 100644
  import androidx.compose.material3.Icon
  import androidx.compose.material3.IconButton
  import androidx.compose.material3.LargeFlexibleTopAppBar
-@@ -345,6 +346,62 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
+@@ -36,6 +37,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
+ import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.text.font.FontFamily
++import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.unit.sp
+@@ -345,6 +347,62 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
                              steps = 11,
                              modifier = Modifier.fillMaxWidth(),
                          )
@@ -207,7 +215,7 @@ index 3bf756b..178f025 100644
 +                                    lineHeight = LocalTextStyle.current.lineHeight * displaySetting.fontSizeRatio * displaySetting.lineHeightRatio,
 +                                    fontFamily = chatFontFamily,
 +                                    fontWeight = FontWeight(
-+                                        (LocalTextStyle.current.fontWeight.weight * displaySetting.fontWeightRatio)
++                                        ((LocalTextStyle.current.fontWeight ?: FontWeight.Normal).weight * displaySetting.fontWeightRatio)
 +                                            .roundToInt().coerceIn(100, 900)
 +                                    )
 +                                )
@@ -230,7 +238,7 @@ index 3bf756b..178f025 100644
                          // 预览放在凹下去的底色里，和设置项本身区分开
                          Surface(
                              modifier = Modifier.fillMaxWidth(),
-@@ -356,8 +413,46 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
+@@ -356,8 +414,46 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
                                  modifier = Modifier.padding(12.dp),
                                  style = LocalTextStyle.current.copy(
                                      fontSize = LocalTextStyle.current.fontSize * displaySetting.fontSizeRatio,
@@ -239,7 +247,7 @@ index 3bf756b..178f025 100644
 +                                    lineHeight = LocalTextStyle.current.lineHeight * displaySetting.fontSizeRatio * displaySetting.lineHeightRatio,
 +                                    fontFamily = chatFontFamily,
 +                                    fontWeight = FontWeight(
-+                                        (LocalTextStyle.current.fontWeight.weight * displaySetting.fontWeightRatio)
++                                        ((LocalTextStyle.current.fontWeight ?: FontWeight.Normal).weight * displaySetting.fontWeightRatio)
 +                                            .roundToInt().coerceIn(100, 900)
 +                                    )
 +                                )
@@ -273,7 +281,7 @@ index 3bf756b..178f025 100644
 +                                    lineHeight = LocalTextStyle.current.lineHeight * displaySetting.fontSizeRatio * displaySetting.lineHeightRatio,
 +                                    fontFamily = chatFontFamily,
 +                                    fontWeight = FontWeight(
-+                                        (LocalTextStyle.current.fontWeight.weight * displaySetting.fontWeightRatio)
++                                        ((LocalTextStyle.current.fontWeight ?: FontWeight.Normal).weight * displaySetting.fontWeightRatio)
 +                                            .roundToInt().coerceIn(100, 900)
 +                                    )
                                  )
