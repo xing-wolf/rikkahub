@@ -1,8 +1,8 @@
 diff --git a/app/src/main/java/me/rerere/rikkahub/data/datastore/Settings.kt b/app/src/main/java/me/rerere/rikkahub/data/datastore/Settings.kt
-index 5210234..6f40388 100644
+index 5210234..3445e2c 100644
 --- a/app/src/main/java/me/rerere/rikkahub/data/datastore/Settings.kt
 +++ b/app/src/main/java/me/rerere/rikkahub/data/datastore/Settings.kt
-@@ -177,6 +177,10 @@ data class DisplaySetting(
+@@ -177,6 +177,12 @@ data class DisplaySetting(
      val showMessageJumper: Boolean = true,
      val messageJumperOnLeft: Boolean = false,
      val fontSizeRatio: Float = 1.0f,
@@ -10,11 +10,13 @@ index 5210234..6f40388 100644
 +    val lineHeightRatio: Float = 1.0f,
 +    // 字重倍率：0.75（Light）~ 1.15（Medium），默认 1.0 为字体原本粗细
 +    val fontWeightRatio: Float = 1.0f,
++    // 字间距倍率：相对字号（em），1.0 为不额外加；调大更宽松
++    val letterSpacingRatio: Float = 1.0f,
      val enableMessageGenerationHapticEffect: Boolean = false,
      val skipCropImage: Boolean = true,
      val enableNotificationOnMessageGeneration: Boolean = false,
 diff --git a/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt b/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt
-index 0cd4630..e9e75f7 100644
+index 0cd4630..429a14c 100644
 --- a/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt
 +++ b/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt
 @@ -1,6 +1,7 @@
@@ -25,15 +27,17 @@ index 0cd4630..e9e75f7 100644
  import androidx.compose.animation.animateContentSize
  import androidx.compose.animation.fadeIn
  import androidx.compose.animation.fadeOut
-@@ -55,6 +56,7 @@ import androidx.compose.ui.res.stringResource
+@@ -55,7 +56,9 @@ import androidx.compose.ui.res.stringResource
  import androidx.compose.ui.text.LinkAnnotation
  import androidx.compose.ui.text.buildAnnotatedString
  import androidx.compose.ui.text.withLink
 +import androidx.compose.ui.text.font.FontWeight
  import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
  import androidx.compose.ui.unit.lerp
  import androidx.compose.ui.util.fastAll
-@@ -150,8 +152,12 @@ fun ChatMessage(
+ import androidx.compose.ui.util.fastForEach
+@@ -150,8 +153,13 @@ fun ChatMessage(
      val chatFontFamily = LocalChatFontFamily.current ?: rememberChatFontFamily(settings)
      val textStyle = LocalTextStyle.current.copy(
          fontSize = LocalTextStyle.current.fontSize * settings.fontSizeRatio,
@@ -41,6 +45,7 @@ index 0cd4630..e9e75f7 100644
 -        fontFamily = chatFontFamily
 +        lineHeight = LocalTextStyle.current.lineHeight * settings.fontSizeRatio * settings.lineHeightRatio,
 +        fontFamily = chatFontFamily,
++        letterSpacing = (LocalTextStyle.current.letterSpacing.value * settings.letterSpacingRatio).sp,
 +        fontWeight = FontWeight(
 +            ((LocalTextStyle.current.fontWeight ?: FontWeight.Normal).weight * settings.fontWeightRatio)
 +                .roundToInt().coerceIn(100, 900)
@@ -49,7 +54,7 @@ index 0cd4630..e9e75f7 100644
      var showActionsSheet by remember { mutableStateOf(false) }
      var showSelectCopySheet by remember { mutableStateOf(false) }
 diff --git a/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageReasoning.kt b/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageReasoning.kt
-index b9debd2..251d269 100644
+index b9debd2..7c92ebc 100644
 --- a/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageReasoning.kt
 +++ b/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageReasoning.kt
 @@ -1,6 +1,7 @@
@@ -60,15 +65,17 @@ index b9debd2..251d269 100644
  import androidx.compose.animation.fadeIn
  import androidx.compose.animation.fadeOut
  import androidx.compose.animation.slideInVertically
-@@ -35,6 +36,7 @@ import androidx.compose.ui.graphics.Color
+@@ -35,7 +36,9 @@ import androidx.compose.ui.graphics.Color
  import androidx.compose.ui.graphics.graphicsLayer
  import androidx.compose.ui.res.stringResource
  import androidx.compose.ui.text.TextStyle
 +import androidx.compose.ui.text.font.FontWeight
  import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
  import kotlinx.coroutines.delay
  import kotlinx.coroutines.isActive
-@@ -138,12 +140,18 @@ private fun ReasoningContent(
+ import me.rerere.ai.provider.Model
+@@ -138,12 +141,19 @@ private fun ReasoningContent(
      loading: Boolean,
  ) {
      val isPreview = expandState == ReasoningCardState.Preview
@@ -82,6 +89,7 @@ index b9debd2..251d269 100644
 -        lineHeight = bodySmall.lineHeight * fontSizeRatio,
 +        lineHeight = bodySmall.lineHeight * fontSizeRatio * lineHeightRatio,
          fontFamily = LocalTextStyle.current.fontFamily,
++        letterSpacing = (bodySmall.letterSpacing.value * displaySetting.letterSpacingRatio).sp,
 +        fontWeight = FontWeight(
 +            ((bodySmall.fontWeight ?: FontWeight.Normal).weight * displaySetting.fontWeightRatio)
 +                .roundToInt().coerceIn(100, 900)
@@ -90,7 +98,7 @@ index b9debd2..251d269 100644
      Column(
          modifier = Modifier
 diff --git a/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationExport.kt b/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationExport.kt
-index 2174a44..f71413d 100644
+index 2174a44..4fed3cc 100644
 --- a/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationExport.kt
 +++ b/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationExport.kt
 @@ -1,6 +1,7 @@
@@ -109,39 +117,43 @@ index 2174a44..f71413d 100644
  import androidx.compose.ui.text.style.TextOverflow
  import androidx.compose.ui.unit.Density
  import androidx.compose.ui.unit.dp
-@@ -652,11 +654,16 @@ private fun ExportedChatMessage(
+@@ -652,11 +654,18 @@ private fun ExportedChatMessage(
      // 跟聊天页一样用聊天字体和字号缩放
      val chatFontFamily = LocalChatFontFamily.current ?: rememberChatFontFamily(settings.displaySetting)
      val fontSizeRatio = settings.displaySetting.fontSizeRatio
 +    val lineHeightRatio = settings.displaySetting.lineHeightRatio
 +    val fontWeightRatio = settings.displaySetting.fontWeightRatio
++    val letterSpacingRatio = settings.displaySetting.letterSpacingRatio
      val bodyMedium = MaterialTheme.typography.bodyMedium
      val textStyle = bodyMedium.copy(
          fontSize = bodyMedium.fontSize * fontSizeRatio,
 -        lineHeight = bodyMedium.lineHeight * fontSizeRatio,
 +        lineHeight = bodyMedium.lineHeight * fontSizeRatio * lineHeightRatio,
          fontFamily = chatFontFamily,
++        letterSpacing = (bodyMedium.letterSpacing.value * letterSpacingRatio).sp,
 +        fontWeight = FontWeight(
 +            ((bodyMedium.fontWeight ?: FontWeight.Normal).weight * fontWeightRatio).roundToInt().coerceIn(100, 900)
 +        ),
      )
      val messageContent: @Composable () -> Unit = {
          Column(
-@@ -681,6 +688,8 @@ private fun ExportedChatMessage(
+@@ -681,6 +690,9 @@ private fun ExportedChatMessage(
                                              expanded = options.expandReasoning,
                                              fontFamily = chatFontFamily,
                                              fontSizeRatio = fontSizeRatio,
 +                                            lineHeightRatio = lineHeightRatio,
 +                                            fontWeightRatio = fontWeightRatio,
++                                            letterSpacingRatio = letterSpacingRatio,
                                          )
                                      }
  
-@@ -796,12 +805,17 @@ private fun ChainOfThoughtScope.ExportedReasoningStep(
+@@ -796,12 +808,19 @@ private fun ChainOfThoughtScope.ExportedReasoningStep(
      expanded: Boolean,
      fontFamily: FontFamily,
      fontSizeRatio: Float,
 +    lineHeightRatio: Float = 1.0f,
 +    fontWeightRatio: Float = 1.0f,
++    letterSpacingRatio: Float = 1.0f,
  ) {
      val bodySmall = MaterialTheme.typography.bodySmall
      val reasoningTextStyle = bodySmall.copy(
@@ -149,6 +161,7 @@ index 2174a44..f71413d 100644
 -        lineHeight = bodySmall.lineHeight * fontSizeRatio,
 +        lineHeight = bodySmall.lineHeight * fontSizeRatio * lineHeightRatio,
          fontFamily = fontFamily,
++        letterSpacing = (bodySmall.letterSpacing.value * letterSpacingRatio).sp,
 +        fontWeight = FontWeight(
 +            ((bodySmall.fontWeight ?: FontWeight.Normal).weight * fontWeightRatio).roundToInt().coerceIn(100, 900)
 +        ),
@@ -156,7 +169,7 @@ index 2174a44..f71413d 100644
      val duration = reasoning.finishedAt?.let { endTime ->
          endTime - reasoning.createdAt
 diff --git a/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesUIPage.kt b/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesUIPage.kt
-index 3bf756b..e41d22d 100644
+index 3bf756b..06f67ae 100644
 --- a/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesUIPage.kt
 +++ b/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesUIPage.kt
 @@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
@@ -175,7 +188,7 @@ index 3bf756b..e41d22d 100644
  import androidx.compose.ui.text.style.TextOverflow
  import androidx.compose.ui.unit.dp
  import androidx.compose.ui.unit.sp
-@@ -345,6 +347,62 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
+@@ -345,6 +347,98 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
                              steps = 11,
                              modifier = Modifier.fillMaxWidth(),
                          )
@@ -217,7 +230,8 @@ index 3bf756b..e41d22d 100644
 +                                    fontWeight = FontWeight(
 +                                        ((LocalTextStyle.current.fontWeight ?: FontWeight.Normal).weight * displaySetting.fontWeightRatio)
 +                                            .roundToInt().coerceIn(100, 900)
-+                                    )
++                                    ),
++                                    letterSpacing = (LocalTextStyle.current.letterSpacing.value * displaySetting.letterSpacingRatio).sp
 +                                )
 +                            )
 +                        }
@@ -232,38 +246,6 @@ index 3bf756b..e41d22d 100644
 +                                updateDisplaySetting(displaySetting.copy(lineHeightRatio = it))
 +                            },
 +                            valueRange = 0.8f..1.6f,
-+                            steps = 7,
-+                            modifier = Modifier.fillMaxWidth(),
-+                        )
-                         // 预览放在凹下去的底色里，和设置项本身区分开
-                         Surface(
-                             modifier = Modifier.fillMaxWidth(),
-@@ -356,8 +414,46 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
-                                 modifier = Modifier.padding(12.dp),
-                                 style = LocalTextStyle.current.copy(
-                                     fontSize = LocalTextStyle.current.fontSize * displaySetting.fontSizeRatio,
--                                    lineHeight = LocalTextStyle.current.lineHeight * displaySetting.fontSizeRatio,
--                                    fontFamily = chatFontFamily
-+                                    lineHeight = LocalTextStyle.current.lineHeight * displaySetting.fontSizeRatio * displaySetting.lineHeightRatio,
-+                                    fontFamily = chatFontFamily,
-+                                    fontWeight = FontWeight(
-+                                        ((LocalTextStyle.current.fontWeight ?: FontWeight.Normal).weight * displaySetting.fontWeightRatio)
-+                                            .roundToInt().coerceIn(100, 900)
-+                                    )
-+                                )
-+                            )
-+                        }
-+                    }
-+                    formItem(
-+                        headlineContent = { Text(stringResource(R.string.setting_display_page_font_weight_title)) },
-+                        trailingContent = { CardGroupValue("${(displaySetting.fontWeightRatio * 100).roundToInt()}%") },
-+                    ) {
-+                        Slider(
-+                            value = displaySetting.fontWeightRatio,
-+                            onValueChange = {
-+                                updateDisplaySetting(displaySetting.copy(fontWeightRatio = it))
-+                            },
-+                            valueRange = 0.75f..1.15f,
 +                            steps = 7,
 +                            modifier = Modifier.fillMaxWidth(),
 +                        )
@@ -283,196 +265,201 @@ index 3bf756b..e41d22d 100644
 +                                    fontWeight = FontWeight(
 +                                        ((LocalTextStyle.current.fontWeight ?: FontWeight.Normal).weight * displaySetting.fontWeightRatio)
 +                                            .roundToInt().coerceIn(100, 900)
-+                                    )
++                                    ),
++                                    letterSpacing = (LocalTextStyle.current.letterSpacing.value * displaySetting.letterSpacingRatio).sp
++                                )
++                            )
++                        }
++                    }
++                    formItem(
++                        headlineContent = { Text(stringResource(R.string.setting_display_page_font_weight_title)) },
++                        trailingContent = { CardGroupValue("${(displaySetting.fontWeightRatio * 100).roundToInt()}%") },
++                    ) {
++                        Slider(
++                            value = displaySetting.fontWeightRatio,
++                            onValueChange = {
++                                updateDisplaySetting(displaySetting.copy(fontWeightRatio = it))
++                            },
++                            valueRange = 0.75f..1.15f,
++                            steps = 7,
++                            modifier = Modifier.fillMaxWidth(),
++                        )
+                         // 预览放在凹下去的底色里，和设置项本身区分开
+                         Surface(
+                             modifier = Modifier.fillMaxWidth(),
+@@ -356,8 +450,47 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
+                                 modifier = Modifier.padding(12.dp),
+                                 style = LocalTextStyle.current.copy(
+                                     fontSize = LocalTextStyle.current.fontSize * displaySetting.fontSizeRatio,
+-                                    lineHeight = LocalTextStyle.current.lineHeight * displaySetting.fontSizeRatio,
+-                                    fontFamily = chatFontFamily
++                                    lineHeight = LocalTextStyle.current.lineHeight * displaySetting.fontSizeRatio * displaySetting.lineHeightRatio,
++                                    fontFamily = chatFontFamily,
++                                    fontWeight = FontWeight(
++                                        ((LocalTextStyle.current.fontWeight ?: FontWeight.Normal).weight * displaySetting.fontWeightRatio)
++                                            .roundToInt().coerceIn(100, 900)
++                                    ),
++                                    letterSpacing = (LocalTextStyle.current.letterSpacing.value * displaySetting.letterSpacingRatio).sp
++                                )
++                            )
++                        }
++                    }
++                    formItem(
++                        headlineContent = { Text(stringResource(R.string.setting_display_page_letter_spacing_title)) },
++                        trailingContent = { CardGroupValue("${(displaySetting.letterSpacingRatio * 100).roundToInt()}%") },
++                    ) {
++                        Slider(
++                            value = displaySetting.letterSpacingRatio,
++                            onValueChange = {
++                                updateDisplaySetting(displaySetting.copy(letterSpacingRatio = it))
++                            },
++                            valueRange = 0.8f..1.6f,
++                            steps = 7,
++                            modifier = Modifier.fillMaxWidth(),
++                        )
++                        Surface(
++                            modifier = Modifier.fillMaxWidth(),
++                            shape = MaterialTheme.shapes.large,
++                            color = MaterialTheme.colorScheme.surfaceContainer,
++                        ) {
++                            MarkdownBlock(
++                                content = stringResource(R.string.setting_display_page_font_size_preview),
++                                modifier = Modifier.padding(12.dp),
++                                style = LocalTextStyle.current.copy(
++                                    fontSize = LocalTextStyle.current.fontSize * displaySetting.fontSizeRatio,
++                                    lineHeight = LocalTextStyle.current.lineHeight * displaySetting.fontSizeRatio * displaySetting.lineHeightRatio,
++                                    fontFamily = chatFontFamily,
++                                    fontWeight = FontWeight(
++                                        ((LocalTextStyle.current.fontWeight ?: FontWeight.Normal).weight * displaySetting.fontWeightRatio)
++                                            .roundToInt().coerceIn(100, 900)
++                                    ),
++                                    letterSpacing = (LocalTextStyle.current.letterSpacing.value * displaySetting.letterSpacingRatio).sp
                                  )
                              )
                          }
 diff --git a/app/src/main/res/values-ar/strings.xml b/app/src/main/res/values-ar/strings.xml
-index a304922..6224253 100644
+index a6e28cf..4bb002a 100644
 --- a/app/src/main/res/values-ar/strings.xml
 +++ b/app/src/main/res/values-ar/strings.xml
-@@ -780,7 +780,10 @@
-   <string name="setting_display_page_enable_message_generation_haptic_effect_desc">تفعيل التغذية الراجعة اللمسية أثناء إنشاء الرسائل</string>
-   <string name="setting_display_page_enable_message_generation_haptic_effect_title">تأثير اهتزازي عند إنشاء الرسائل</string>
-   <string name="setting_display_page_font_size_preview">في الرابعة صباحًا، رأيت أزهار البغونيا لا تزال مستيقظة. كثيرًا ما أكون هكذا — مستلقيًا وحدي مستيقظًا في الليل الهادئ، أفكر: لو أن أحدًا يفكر بي في هذه اللحظة، لكان ذلك رائعًا.</string>
-+  <string name="setting_display_page_font_size_preset_default">Default</string>
-+  <string name="setting_display_page_font_size_preset_deepseek">DeepSeek style</string>
-   <string name="setting_display_page_font_size_title">حجم خط الدردشة</string>
-+  <string name="setting_display_page_line_height_title">Chat Line Height</string>
-   <string name="setting_display_page_live_update_notification">إشعار التحديث المباشر</string>
-   <string name="setting_display_page_live_update_notification_desc">إظهار تحديثات الإشعارات في الوقت الفعلي أثناء إنشاء الرسائل (Android 15+)</string>
-   <string name="setting_display_page_message_jumper_position_desc">نقل أداة الانتقال بين الرسائل إلى الجانب الأيسر</string>
-@@ -1985,4 +1988,5 @@
-   <string name="workspace_detail_select_file">اختيار ملف</string>
+@@ -1986,4 +1986,9 @@
    <string name="workspace_detail_exit_selection">إنهاء التحديد</string>
    <string name="workspace_detail_name_exists">يوجد ملف أو مجلد بهذا الاسم بالفعل</string>
+   <string name="chat_generation_provider_busy">المزوّد مشغول مؤقتًا</string>
++    <string name="setting_display_page_line_height_title">ارتفاع سطر الدردشة</string>
++    <string name="setting_display_page_font_size_preset_default">افتراضي</string>
++    <string name="setting_display_page_font_size_preset_deepseek">نمط DeepSeek</string>
 +    <string name="setting_display_page_font_weight_title">وزن خط الدردشة</string>
++    <string name="setting_display_page_letter_spacing_title">تباعد أحرف الدردشة</string>
  </resources>
 diff --git a/app/src/main/res/values-de/strings.xml b/app/src/main/res/values-de/strings.xml
-index f072e1e..fd5157f 100644
+index 4efe08a..8f9c2b7 100644
 --- a/app/src/main/res/values-de/strings.xml
 +++ b/app/src/main/res/values-de/strings.xml
-@@ -709,7 +709,10 @@
-   <string name="setting_display_page_enable_message_generation_haptic_effect_desc">Haptisches Feedback aktivieren, während Nachrichten generiert werden</string>
-   <string name="setting_display_page_enable_message_generation_haptic_effect_title">Haptisches Feedback bei der Nachrichtengenerierung</string>
-   <string name="setting_display_page_font_size_preview">Um vier Uhr morgens sah ich, dass die Begonienblüten noch wach waren. Oft geht es mir so – allein in der stillen Nacht liege ich wach und denke: Wenn jetzt jemand an mich denkt, wäre das wunderbar.</string>
-+  <string name="setting_display_page_font_size_preset_default">Default</string>
-+  <string name="setting_display_page_font_size_preset_deepseek">DeepSeek style</string>
-   <string name="setting_display_page_font_size_title">Chat-Schriftgröße</string>
-+  <string name="setting_display_page_line_height_title">Chat Line Height</string>
-   <string name="setting_display_page_live_update_notification">Live-Update-Benachrichtigung</string>
-   <string name="setting_display_page_live_update_notification_desc">Echtzeit-Aktualisierungen der Benachrichtigung während der Nachrichtengenerierung anzeigen (Android 15+)</string>
-   <string name="setting_display_page_message_jumper_position_desc">Nachrichten-Sprungleiste auf die linke Seite verschieben</string>
-@@ -1985,4 +1988,5 @@
-   <string name="workspace_detail_select_file">Datei auswählen</string>
+@@ -1986,4 +1986,9 @@
    <string name="workspace_detail_exit_selection">Auswahl beenden</string>
    <string name="workspace_detail_name_exists">Eine Datei oder ein Ordner mit diesem Namen existiert bereits</string>
+   <string name="chat_generation_provider_busy">Anbieter ist vorübergehend ausgelastet</string>
++    <string name="setting_display_page_line_height_title">Chat-Zeilenhöhe</string>
++    <string name="setting_display_page_font_size_preset_default">Standard</string>
++    <string name="setting_display_page_font_size_preset_deepseek">DeepSeek-Stil</string>
 +    <string name="setting_display_page_font_weight_title">Chat-Schriftstärke</string>
++    <string name="setting_display_page_letter_spacing_title">Chat-Zeichenabstand</string>
  </resources>
 diff --git a/app/src/main/res/values-ja/strings.xml b/app/src/main/res/values-ja/strings.xml
-index 4bba998..21f16af 100644
+index 810ad41..4629057 100644
 --- a/app/src/main/res/values-ja/strings.xml
 +++ b/app/src/main/res/values-ja/strings.xml
-@@ -633,7 +633,10 @@
-   <string name="setting_display_page_enable_message_generation_haptic_effect_desc">メッセージ生成時に触覚フィードバックを有効にする</string>
-   <string name="setting_display_page_enable_message_generation_haptic_effect_title">メッセージ生成時の触覚効果</string>
-   <string name="setting_display_page_font_size_preview">午前4時、海棠の花がまだ眠っていないのを見た。私はよくこうして、誰もいない夜にひとり目を覚まし、思う——もし今この瞬間、誰かが私のことを思っていてくれたなら、それだけでいい。</string>
-+  <string name="setting_display_page_font_size_preset_default">Default</string>
-+  <string name="setting_display_page_font_size_preset_deepseek">DeepSeek style</string>
-   <string name="setting_display_page_font_size_title">チャットフォントサイズ</string>
-+  <string name="setting_display_page_line_height_title">Chat Line Height</string>
-   <string name="setting_display_page_live_update_notification">ライブアップデート通知</string>
-   <string name="setting_display_page_live_update_notification_desc">メッセージ生成中のリアルタイム通知アップデートを表示（Android 15以降）</string>
-   <string name="setting_display_page_message_jumper_position_desc">メッセージジャンパーを左側に移動</string>
-@@ -1987,4 +1990,5 @@ mDNSアドレス: .localホスト名を使用し、IPを知らなくても同じ
-   <string name="workspace_detail_select_file">ファイルを選択</string>
+@@ -1988,4 +1988,9 @@ mDNSアドレス: .localホスト名を使用し、IPを知らなくても同じ
    <string name="workspace_detail_exit_selection">選択を終了</string>
    <string name="workspace_detail_name_exists">この名前のファイルまたはフォルダは既に存在します</string>
-+    <string name="setting_display_page_font_weight_title">チャットの文字の太さ</string>
+   <string name="chat_generation_provider_busy">プロバイダーが一時的に混雑しています</string>
++    <string name="setting_display_page_line_height_title">チャットの行の高さ</string>
++    <string name="setting_display_page_font_size_preset_default">デフォルト</string>
++    <string name="setting_display_page_font_size_preset_deepseek">DeepSeek スタイル</string>
++    <string name="setting_display_page_font_weight_title">チャットの太さ</string>
++    <string name="setting_display_page_letter_spacing_title">チャットの文字間隔</string>
  </resources>
 diff --git a/app/src/main/res/values-ko-rKR/strings.xml b/app/src/main/res/values-ko-rKR/strings.xml
-index 9cf61b6..b9a86d7 100644
+index f819281..b0440cb 100644
 --- a/app/src/main/res/values-ko-rKR/strings.xml
 +++ b/app/src/main/res/values-ko-rKR/strings.xml
-@@ -633,7 +633,10 @@
-   <string name="setting_display_page_enable_message_generation_haptic_effect_desc">메시지 생성 시 진동 피드백 활성화</string>
-   <string name="setting_display_page_enable_message_generation_haptic_effect_title">메시지 생성 진동 효과 활성화</string>
-   <string name="setting_display_page_font_size_preview">새벽 네 시, 해당화가 잠들지 않은 것을 보았다. 나는 자주 이렇게, 아무도 없는 밤에 홀로 깨어, 생각한다 — 지금 이 순간 누군가도 나를 생각하고 있다면, 그것으로 충분하다.</string>
-+  <string name="setting_display_page_font_size_preset_default">Default</string>
-+  <string name="setting_display_page_font_size_preset_deepseek">DeepSeek style</string>
-   <string name="setting_display_page_font_size_title">채팅 글꼴 크기</string>
-+  <string name="setting_display_page_line_height_title">Chat Line Height</string>
-   <string name="setting_display_page_live_update_notification">실시간 업데이트 알림</string>
-   <string name="setting_display_page_live_update_notification_desc">메시지 생성 중 실시간 알림 업데이트 표시 (Android 15+)</string>
-   <string name="setting_display_page_message_jumper_position_desc">메시지 점퍼를 왼쪽으로 이동</string>
-@@ -1987,4 +1990,5 @@ mDNS 주소: .local 호스트네임을 사용하며, IP를 몰라도 같은 네
-   <string name="workspace_detail_select_file">파일 선택</string>
+@@ -1988,4 +1988,9 @@ mDNS 주소: .local 호스트네임을 사용하며, IP를 몰라도 같은 네
    <string name="workspace_detail_exit_selection">선택 종료</string>
    <string name="workspace_detail_name_exists">이 이름의 파일 또는 폴더가 이미 존재합니다</string>
+   <string name="chat_generation_provider_busy">제공자가 일시적으로 혼잡합니다</string>
++    <string name="setting_display_page_line_height_title">채팅 줄 높이</string>
++    <string name="setting_display_page_font_size_preset_default">기본</string>
++    <string name="setting_display_page_font_size_preset_deepseek">DeepSeek 스타일</string>
 +    <string name="setting_display_page_font_weight_title">채팅 글꼴 두께</string>
++    <string name="setting_display_page_letter_spacing_title">채팅 자간</string>
  </resources>
 diff --git a/app/src/main/res/values-ru/strings.xml b/app/src/main/res/values-ru/strings.xml
-index 60f035c..09ec1a3 100644
+index 24a3de3..9bb92f4 100644
 --- a/app/src/main/res/values-ru/strings.xml
 +++ b/app/src/main/res/values-ru/strings.xml
-@@ -633,7 +633,10 @@
-   <string name="setting_display_page_enable_message_generation_haptic_effect_desc">Включить виброотклик при генерации сообщений</string>
-   <string name="setting_display_page_enable_message_generation_haptic_effect_title">Тактильный эффект при генерации сообщения</string>
-   <string name="setting_display_page_font_size_preview">Это **пример** текста чата</string>
-+  <string name="setting_display_page_font_size_preset_default">Default</string>
-+  <string name="setting_display_page_font_size_preset_deepseek">DeepSeek style</string>
-   <string name="setting_display_page_font_size_title">Размер шрифта чата</string>
-+  <string name="setting_display_page_line_height_title">Chat Line Height</string>
-   <string name="setting_display_page_live_update_notification">Уведомление об обновлении в реальном времени</string>
-   <string name="setting_display_page_live_update_notification_desc">Показывать уведомления об обновлениях в реальном времени во время генерации сообщений (Android 15+)</string>
-   <string name="setting_display_page_message_jumper_position_desc">Переместить переходчик сообщений влево</string>
-@@ -1987,4 +1990,5 @@
-   <string name="workspace_detail_select_file">Выбрать файл</string>
+@@ -1988,4 +1988,9 @@
    <string name="workspace_detail_exit_selection">Выйти из режима выбора</string>
    <string name="workspace_detail_name_exists">Файл или папка с таким именем уже существует</string>
+   <string name="chat_generation_provider_busy">Провайдер временно перегружен</string>
++    <string name="setting_display_page_line_height_title">Высота строки чата</string>
++    <string name="setting_display_page_font_size_preset_default">По умолчанию</string>
++    <string name="setting_display_page_font_size_preset_deepseek">Стиль DeepSeek</string>
 +    <string name="setting_display_page_font_weight_title">Толщина шрифта чата</string>
++    <string name="setting_display_page_letter_spacing_title">Межбуквенный интервал</string>
  </resources>
 diff --git a/app/src/main/res/values-th/strings.xml b/app/src/main/res/values-th/strings.xml
-index db18eec..cf3dedb 100644
+index e163b41..44be108 100644
 --- a/app/src/main/res/values-th/strings.xml
 +++ b/app/src/main/res/values-th/strings.xml
-@@ -700,7 +700,10 @@
-   <string name="setting_display_page_enable_message_generation_haptic_effect_desc">เปิดใช้การตอบสนองแบบสั่นเมื่อกำลังสร้างข้อความ</string>
-   <string name="setting_display_page_enable_message_generation_haptic_effect_title">เอฟเฟกต์การสั่นเมื่อสร้างข้อความ</string>
-   <string name="setting_display_page_font_size_preview">ตอนตีสี่ ฉันเห็นดอกบีโกเนียยังตื่นอยู่ ฉันก็มักเป็นแบบนี้ — นอนตื่นอยู่คนเดียวในยามค่ำคืนอันเงียบสงบ แล้วคิดว่า ถ้ามีใครสักคนกำลังคิดถึงฉันในตอนนี้ คงจะวิเศษมาก</string>
-+  <string name="setting_display_page_font_size_preset_default">Default</string>
-+  <string name="setting_display_page_font_size_preset_deepseek">DeepSeek style</string>
-   <string name="setting_display_page_font_size_title">ขนาดตัวอักษรแชท</string>
-+  <string name="setting_display_page_line_height_title">Chat Line Height</string>
-   <string name="setting_display_page_live_update_notification">การแจ้งเตือนแบบอัปเดตสด</string>
-   <string name="setting_display_page_live_update_notification_desc">แสดงการอัปเดตการแจ้งเตือนแบบเรียลไทม์ระหว่างการสร้างข้อความ (Android 15 ขึ้นไป)</string>
-   <string name="setting_display_page_message_jumper_position_desc">ย้ายปุ่มกระโดดไปยังข้อความไปทางด้านซ้าย</string>
-@@ -1987,4 +1990,5 @@
-   <string name="workspace_detail_select_file">เลือกไฟล์</string>
+@@ -1988,4 +1988,9 @@
    <string name="workspace_detail_exit_selection">ออกจากการเลือก</string>
    <string name="workspace_detail_name_exists">มีไฟล์หรือโฟลเดอร์ชื่อนี้อยู่แล้ว</string>
+   <string name="chat_generation_provider_busy">ผู้ให้บริการไม่ว่างชั่วคราว</string>
++    <string name="setting_display_page_line_height_title">ความสูงบรรทัดแชท</string>
++    <string name="setting_display_page_font_size_preset_default">ค่าเริ่มต้น</string>
++    <string name="setting_display_page_font_size_preset_deepseek">สไตล์ DeepSeek</string>
 +    <string name="setting_display_page_font_weight_title">ความหนาฟอนต์แชท</string>
++    <string name="setting_display_page_letter_spacing_title">ระยะห่างตัวอักษรแชท</string>
  </resources>
 diff --git a/app/src/main/res/values-zh-rTW/strings.xml b/app/src/main/res/values-zh-rTW/strings.xml
-index ed8ffff..c99ae34 100644
+index edb7a1d..28dba69 100644
 --- a/app/src/main/res/values-zh-rTW/strings.xml
 +++ b/app/src/main/res/values-zh-rTW/strings.xml
-@@ -633,7 +633,10 @@
-   <string name="setting_display_page_enable_message_generation_haptic_effect_desc">訊息生成時啟用觸覺回饋效果</string>
-   <string name="setting_display_page_enable_message_generation_haptic_effect_title">訊息生成觸覺回饋</string>
-   <string name="setting_display_page_font_size_preview">凌晨四點鐘，看到海棠花未眠。我常常這樣，在無人的夜裡獨自醒著，想，若有人此刻也在想我，那就好了。</string>
-+  <string name="setting_display_page_font_size_preset_default">預設</string>
-+  <string name="setting_display_page_font_size_preset_deepseek">DeepSeek 風格</string>
-   <string name="setting_display_page_font_size_title">聊天字體大小</string>
-+  <string name="setting_display_page_line_height_title">Chat Line Height</string>
-   <string name="setting_display_page_live_update_notification">即時更新通知</string>
-   <string name="setting_display_page_live_update_notification_desc">在訊息產生期間顯示即時通知更新（Android 15+）</string>
-   <string name="setting_display_page_message_jumper_position_desc">將訊息跳轉按鈕移至左側</string>
-@@ -1985,4 +1988,5 @@
-   <string name="workspace_detail_select_file">選擇檔案</string>
+@@ -1986,4 +1986,9 @@
    <string name="workspace_detail_exit_selection">退出選取</string>
    <string name="workspace_detail_name_exists">已有相同名稱的檔案或資料夾</string>
+   <string name="chat_generation_provider_busy">提供商暫時忙碌</string>
++    <string name="setting_display_page_line_height_title">聊天行距倍率</string>
++    <string name="setting_display_page_font_size_preset_default">預設</string>
++    <string name="setting_display_page_font_size_preset_deepseek">DeepSeek 風格</string>
 +    <string name="setting_display_page_font_weight_title">字體粗細</string>
++    <string name="setting_display_page_letter_spacing_title">聊天字間距倍率</string>
  </resources>
 diff --git a/app/src/main/res/values-zh/strings.xml b/app/src/main/res/values-zh/strings.xml
-index 6cbd6de..6d0d6b6 100644
+index 5281d8b..b5fdc6f 100644
 --- a/app/src/main/res/values-zh/strings.xml
 +++ b/app/src/main/res/values-zh/strings.xml
-@@ -673,7 +673,10 @@
-   <string name="setting_display_page_enable_message_generation_haptic_effect_desc">消息生成时启用触觉反馈效果</string>
-   <string name="setting_display_page_enable_message_generation_haptic_effect_title">消息生成触觉反馈</string>
-   <string name="setting_display_page_font_size_preview">凌晨四点钟，看到海棠花未眠。我常常这样，在无人的夜里独自醒着，想，若有人此刻也在想我，那就好了。</string>
-+  <string name="setting_display_page_font_size_preset_default">默认</string>
-+  <string name="setting_display_page_font_size_preset_deepseek">DeepSeek 风格</string>
-   <string name="setting_display_page_font_size_title">聊天字体大小</string>
-+  <string name="setting_display_page_line_height_title">聊天行距倍率</string>
-   <string name="setting_display_page_live_update_notification">实时更新通知</string>
-   <string name="setting_display_page_live_update_notification_desc">在生成消息时显示实时通知更新（Android 15+）</string>
-   <string name="setting_display_page_message_jumper_position_desc">将消息导航移到左侧</string>
-@@ -1989,4 +1992,5 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过
-   <string name="workspace_detail_select_file">选择文件</string>
+@@ -1990,4 +1990,9 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过
    <string name="workspace_detail_exit_selection">退出选择</string>
    <string name="workspace_detail_name_exists">已存在同名的文件或文件夹</string>
+   <string name="chat_generation_provider_busy">提供商暂时繁忙</string>
++    <string name="setting_display_page_line_height_title">聊天行距倍率</string>
++    <string name="setting_display_page_font_size_preset_default">默认</string>
++    <string name="setting_display_page_font_size_preset_deepseek">DeepSeek 风格</string>
 +    <string name="setting_display_page_font_weight_title">字体粗细</string>
++    <string name="setting_display_page_letter_spacing_title">聊天字间距倍率</string>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index cf93db9..5c4b425 100644
+index acda071..66739dd 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
-@@ -680,7 +680,10 @@
-   <string name="setting_display_page_enable_message_generation_haptic_effect_desc">Enable haptic feedback when messages are being generated</string>
-   <string name="setting_display_page_enable_message_generation_haptic_effect_title">Message Generation Haptic Effect</string>
-   <string name="setting_display_page_font_size_preview">At four in the morning, I saw the begonia flowers still awake. I am often like this — lying awake alone in the quiet night, thinking: if someone is thinking of me at this moment, that would be wonderful.</string>
-+  <string name="setting_display_page_font_size_preset_default">Default</string>
-+  <string name="setting_display_page_font_size_preset_deepseek">DeepSeek style</string>
-   <string name="setting_display_page_font_size_title">Chat Font Size</string>
-+  <string name="setting_display_page_line_height_title">Chat Line Height</string>
-   <string name="setting_display_page_live_update_notification">Live Update Notification</string>
-   <string name="setting_display_page_live_update_notification_desc">Show real-time notification updates during message generation (Android 15+)</string>
-   <string name="setting_display_page_message_jumper_position_desc">Move  Message Jumper to left side</string>
-@@ -1987,4 +1990,5 @@
-   <string name="workspace_detail_select_file">Select file</string>
+@@ -1988,4 +1988,9 @@
    <string name="workspace_detail_exit_selection">Exit selection</string>
    <string name="workspace_detail_name_exists">A file or folder with this name already exists</string>
+   <string name="chat_generation_provider_busy">Provider is temporarily busy</string>
++    <string name="setting_display_page_line_height_title">Chat line height</string>
++    <string name="setting_display_page_font_size_preset_default">Default</string>
++    <string name="setting_display_page_font_size_preset_deepseek">DeepSeek style</string>
 +    <string name="setting_display_page_font_weight_title">Chat font weight</string>
++    <string name="setting_display_page_letter_spacing_title">Chat letter spacing</string>
  </resources>
